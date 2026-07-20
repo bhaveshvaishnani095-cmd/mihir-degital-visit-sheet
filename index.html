@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Visit Sheets System</title>
+    <!-- PDF bananane ke liye library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <style>
+        * { box-sizing: border-box; font-family: 'Segoe UI', Arial, sans-serif; }
+        body { background-color: #f4f6f9; margin: 0; padding: 15px; }
+        .container { max-width: 800px; margin: 30px auto; background: white; padding: 25px; border-radius: 10px; box-shadow: 0 4px 15px rgba(0,0,0,0.08); }
+        .hidden { display: none !important; }
+        h2 { color: #0056b3; text-align: center; margin-top: 0; }
+        
+        /* Inputs & Labels */
+        label { font-weight: 600; color: #333; font-size: 14px; display: block; margin-top: 10px; }
+        input, select, textarea { width: 100%; padding: 10px; margin-top: 5px; border: 1px solid #ccc; border-radius: 6px; font-size: 14px; }
+        textarea { resize: vertical; height: 80px; }
+        
+        /* Grid Layout */
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .full-width { grid-column: span 2; }
+
+        /* Buttons */
+        button { padding: 10px 12px; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 14px; transition: 0.2s; }
+        .btn-blue { background-color: #007bff; color: white; }
+        .btn-green { background-color: #28a745; color: white; }
+        .btn-red { background-color: #dc3545; color: white; }
+        .btn-info { background-color: #17a2b8; color: white; }
+        .btn-secondary { background-color: #6c757d; color: white; }
+        .btn-warning { background-color: #ff9800; color: white; }
+        button:hover { opacity: 0.9; }
+
+        /* Dashboard Header */
+        .header-box { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #eee; padding-bottom: 15px; margin-bottom: 20px; }
+        
+        /* Table Styling */
+        .table-container { overflow-x: auto; margin-top: 15px; }
+        table { width: 100%; border-collapse: collapse; text-align: left; min-width: 600px; }
+        th, td { padding: 12px; border: 1px solid #dee2e6; text-align: center; }
+        th { background-color: #f8f9fa; color: #495057; }
+        .action-btns button { padding: 6px 8px; font-size: 12px; margin: 2px; }
+
+        /* Modal for Viewing Details (Fixed Z-index and Display) */
+        .modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); display: flex; justify-content: center; align-items: center; z-index: 9999; }
+        .modal-content { background: white; padding: 20px; border-radius: 8px; max-width: 600px; width: 95%; max-height: 85vh; overflow-y: auto; position: relative; }
+        .close-btn { position: absolute; top: 15px; right: 20px; background: none; color: #dc3545; font-size: 20px; border: none; cursor: pointer; }
+
+        @media (max-width: 600px) {
+            .form-grid { grid-template-columns: 1fr; }
+            .full-width { grid-column: span 1; }
+            .header-box { flex-direction: column; gap: 10px; text-align: center; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- 1. LOGIN SCREEN -->
+<div id="loginPage" class="container">
+    <h2>System Login</h2>
+    <label>Admin</label>
+    <input type="text" id="loginUser" placeholder="Admin">
+    <label>Password (1234)</label>
+    <input type="password" id="loginPass" placeholder="Enter Password">
+    <button class="btn-blue" style="width:100%; margin-top: 15px;" onclick="handleLogin()">Login</button>
+</div>
+
+<!-- 2. DASHBOARD SCREEN -->
+<div id="dashboardPage" class="container hidden">
+    <div class="header-box">
+        <div>
+            <h3 style="margin:0; color:#333;">📋 Visit Sheets Dashboard</h3>
+            <button class="btn-red" style="padding:4px 8px; margin-top:5px; font-size:12px;" onclick="handleLogout()">Logout</button>
+        </div>
+        <button class="btn-green" onclick="navigateTo('formPage')">+ Create New Sheet</button>
+    </div>
+    
+    <input type="text" id="searchBar" placeholder="Search by Customer Name or City..." onkeyup="filterTable()">
+
+    <div class="table-container">
+        <table>
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Customer Name</th>
+                    <th>City</th>
+                    <th>Bank Name</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody id="dashboardTableBody">
+                <!-- Data inserts dynamically here -->
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- 3. FILL VISIT SHEET FORM -->
+<div id="formPage" class="container hidden">
+    <div class="header-box">
+        <h3 style="margin:0;">📝 Fill Visit Sheet Format</h3>
+        <button class="btn-secondary" onclick="navigateTo('dashboardPage')">Back to Dashboard</button>
+    </div>
+
+    <div class="form-grid">
+        <div><label>Bank Name</label><input type="text" id="bankName"></div>
+        <div><label>Date</label><input type="date" id="visitDate"></div>
+        <div><label>Customer Name (Contact)</label><input type="text" id="customerName"></div>
+        <div><label>City</label><input type="text" id="city"></div>
+        <div class="full-width"><label>Full Address</label><input type="text" id="fullAddress"></div>
+        <div><label>East</label><input type="text" id="east"></div>
+        <div><label>West</label><input type="text" id="west"></div>
+        <div><label>North</label><input type="text" id="north"></div>
+        <div><label>South</label><input type="text" id="south"></div>
+        <div><label>Total Floors</label><input type="text" id="totalFloors"></div>
+        <div><label>Floor wise Details</label><input type="text" id="floorDetails"></div>
+        <div><label>Plot Area</label><input type="text" id="plotArea"></div>
+        <div><label>Built Up Area</label><input type="text" id="builtUpArea"></div>
+        <div><label>Land Mark</label><input type="text" id="landMark"></div>
+        <div><label>Construction Year & Stage</label><input type="text" id="constStage"></div>
+        <div>
+            <label>Occupied By</label>
+            <select id="occupiedBy">
+                <option value="Self">Self</option>
+                <option value="Tenant">Tenant</option>
+                <option value="Vacant">Vacant</option>
+            </select>
+        </div>
+        <div><label>Electricity Meter Number</label><input type="text" id="electricMeter"></div>
+        <div class="full-width"><label>Purchase Price / Loan</label><input type="text" id="purchasePrice"></div>
+        <div class="full-width"><label>Remarks</label><textarea id="remarks"></textarea></div>
+    </div>
+
+    <button class="btn-green" style="width: 100%; margin-top: 20px; font-size: 16px;" onclick="commitData()">💾 SAVE SHEET</button>
+</div>
+
+<!-- 4. VIEW DETAILS MODAL -->
+<div id="viewModal" class="modal hidden">
+    <div class="modal-content">
+        <button class="close-btn" onclick="closeModal()">✖</button>
+        <h3 style="color:#0056b3; border-bottom:1px solid #eee; padding-bottom:10px; margin-top:0;">Visit Sheet Full Details</h3>
+        <div id="modalDetailsBody" style="line-height: 1.6;"></div>
+        
+        <div style="display: flex; gap: 10px; margin-top: 20px;">
+            <button class="btn-warning" style="flex: 1;" id="modalPdfBtn">📄 Download PDF</button>
+            <button class="btn-secondary" style="flex: 1;" onclick="closeModal()">Close</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Safe Data Retrieval Logic (To prevent empty popups)
+    function getStoredData() {
+        try {
+            return JSON.parse(localStorage.getItem('masterVisitSheets')) || [];
+        } catch (e) {
+            return [];
+        }
+    }
+
+    // Navigation Control
+    function navigateTo(pageId) {
+        document.getElementById('loginPage').classList.add('hidden');
+        document.getElementById('dashboardPage').classList.add('hidden');
+        document.getElementById('formPage').classList.add('hidden');
+        
+        document.getElementById(pageId).classList.remove('hidden');
+        if(pageId === 'dashboardPage') renderTable();
+    }
+
+    // Login logic
+    function handleLogin() {
+        const u = document.getElementById('loginUser').value;
+        const p = document.getElementById('loginPass').value;
+        if(u === 'Admin' && p === '1234') {
+            navigateTo('dashboardPage');
+        } else {
+            alert('Invalid Username or Password!');
+        }
+    }
+
+    function handleLogout() {
+        document.getElementById('loginUser').value = '';
+        document.getElementById('loginPass').value = '';
+        navigateTo('loginPage');
+    }
+
+    // Save Data
+    function commitData() {
+        const record = {
+            bankName: document.getElementById('bankName').value || 'N/A',
+            visitDate: document.getElementById('visitDate').value || 'N/A',
+            customerName: document.getElementById('customerName').value || 'N/A',
+            city: document.getElementById('city').value || 'N/A',
+            fullAddress: document.getElementById('fullAddress').value || 'N/A',
+            east: document.getElementById('east').value || 'N/A',
+            west: document.getElementById('west').value || 'N/A',
+            north: document.getElementById('north').value || 'N/A',
+            south: document.getElementById('south').value || 'N/A',
+            totalFloors: document.getElementById('totalFloors').value || 'N/A',
+            floorDetails: document.getElementById('floorDetails').value || 'N/A',
+            plotArea: document.getElementById('plotArea').value || 'N/A',
+            builtUpArea: document.getElementById('builtUpArea').value || 'N/A',
+            landMark: document.getElementById('landMark').value || 'N/A',
+            constStage: document.getElementById('constStage').value || 'N/A',
+            occupiedBy: document.getElementById('occupiedBy').value || 'N/A',
+            electricMeter: document.getElementById('electricMeter').value || 'N/A',
+            purchasePrice: document.getElementById('purchasePrice').value || 'N/A',
+            remarks: document.getElementById('remarks').value || 'N/A'
+        };
+
+        if(record.customerName === 'N/A' || record.visitDate === 'N/A' || record.city === 'N/A') {
+            alert('Date, Customer Name aur City likhna zaroori hai!');
+            return;
+        }
+
+        let currentCollection = getStoredData();
+        currentCollection.push(record);
+        localStorage.setItem('masterVisitSheets', JSON.stringify(currentCollection));
+
+        alert('Data Successfully Saved!');
+        resetFormFields();
+        navigateTo('dashboardPage');
+    }
+
+    // Render Table
+    function renderTable() {
+        const tbody = document.getElementById('dashboardTableBody');
+        tbody.innerHTML = '';
+        
+        let currentCollection = getStoredData();
+
+        currentCollection.forEach((item, index) => {
+            let row = `<tr>
+                <td>${item.visitDate}</td>
+                <td>${item.customerName}</td>
+                <td>${item.city}</td>
+                <td>${item.bankName}</td>
+                <td class="action-btns">
+                    <button class="btn-info" onclick="inspectRow(${index})">👁️ View</button>
+                    <button class="btn-warning" onclick="downloadPDF(${index})">📄 PDF</button>
+                    <button class="btn-red" onclick="purgeRow(${index})">🗑️ Delete</button>
+                </td>
+            </tr>`;
+            tbody.innerHTML += row;
+        });
+    }
+
+    // Delete Row
+    function purgeRow(index) {
+        if(confirm('Kya aap is entry ko permanent delete karna chahte hain?')) {
+            let currentCollection = getStoredData();
+            currentCollection.splice(index, 1);
+            localStorage.setItem('masterVisitSheets', JSON.stringify(currentCollection));
+            renderTable();
+        }
+    }
+
+    // View Modal (Fixed Empty Data Bug)
+    function inspectRow(index) {
+        let currentCollection = getStoredData();
+        let data = currentCollection[index];
+        
+        if(!data) {
+            alert("Error: Data load nahi ho paya.");
+            return;
+        }
+        
+        let output = `
+            <div style="font-size: 14px;">
+                <p><strong>Bank Name:</strong> ${data.bankName}</p>
+                <p><strong>Date:</strong> ${data.visitDate}</p>
+                <p><strong>Customer Name:</strong> ${data.customerName}</p>
+                <p><strong>City:</strong> ${data.city}</p>
+                <p><strong>Full Address:</strong> ${data.fullAddress}</p>
+                <hr>
+                <p><strong>East:</strong> ${data.east} &nbsp;|&nbsp; <strong>West:</strong> ${data.west}</p>
+                <p><strong>North:</strong> ${data.north} &nbsp;|&nbsp; <strong>South:</strong> ${data.south}</p>
+                <hr>
+                <p><strong>Total Floors:</strong> ${data.totalFloors}</p>
+                <p><strong>Floor Wise Details:</strong> ${data.floorDetails}</p>
+                <p><strong>Plot Area:</strong> ${data.plotArea}</p>
+                <p><strong>Built Up Area:</strong> ${data.builtUpArea}</p>
+                <p><strong>Land Mark:</strong> ${data.landMark}</p>
+                <p><strong>Construction Stage:</strong> ${data.constStage}</p>
+                <p><strong>Occupied By:</strong> ${data.occupiedBy}</p>
+                <p><strong>Meter No:</strong> ${data.electricMeter}</p>
+                <p><strong>Purchase Price/Loan:</strong> ${data.purchasePrice}</p>
+                <p><strong>Remarks:</strong> ${data.remarks}</p>
+            </div>
+        `;
+        document.getElementById('modalDetailsBody').innerHTML = output;
+        document.getElementById('viewModal').classList.remove('hidden');
+
+        // Modal ke andar wale PDF button ko active karna
+        document.getElementById('modalPdfBtn').onclick = function() { downloadPDF(index); };
+    }
+
+    function closeModal() {
+        document.getElementById('viewModal').classList.add('hidden');
+    }
+
+    // Reset Form
+    function resetFormFields() {
+        const fields = ['bankName', 'visitDate', 'customerName', 'city', 'fullAddress', 'east', 'west', 'north', 'south', 'totalFloors', 'floorDetails', 'plotArea', 'builtUpArea', 'landMark', 'constStage', 'electricMeter', 'purchasePrice', 'remarks'];
+        fields.forEach(f => document.getElementById(f).value = '');
+        document.getElementById('occupiedBy').value = 'Self';
+    }
+
+    // Filter Search
+    function filterTable() {
+        let val = document.getElementById('searchBar').value.toUpperCase();
+        let rows = document.getElementById('dashboardTableBody').getElementsByTagName('tr');
+        for (let i = 0; i < rows.length; i++) {
+            let nameCol = rows[i].getElementsByTagName('td')[1];
+            let cityCol = rows[i].getElementsByTagName('td')[2];
+            if (nameCol || cityCol) {
+                let text = (nameCol.textContent || nameCol.innerText) + " " + (cityCol.textContent || cityCol.innerText);
+                rows[i].style.display = text.toUpperCase().indexOf(val) > -1 ? "" : "none";
+            }
+        }
+    }
+
+    // --- PDF GENERATION LOGIC ---
+    function downloadPDF(index) {
+        let currentCollection = getStoredData();
+        let data = currentCollection[index];
+        if(!data) return;
+
+        // PDF ke liye ek naya temporary design banana
+        let element = document.createElement('div');
+        element.style.padding = '20px';
+        element.style.fontFamily = 'Arial, sans-serif';
+        element.innerHTML = `
+            <h2 style="color: #0056b3; text-align: center; margin-bottom: 20px;">Visit Sheet Report</h2>
+            <table style="width: 100%; border-collapse: collapse; font-size: 14px;">
+                <tr><td style="padding: 8px; border: 1px solid #ccc;"><strong>Bank Name:</strong></td><td style="padding: 8px; border: 1px solid #ccc;">${data.bankName}</td></tr>
+                <tr><td style="padding: 8px; border: 1px solid #ccc;"><strong>Date:</strong></td><td style="padding: 8px; border: 1px solid #ccc;">${data.visitDate}</td></tr>
+                <tr><td style="padding: 8px; border: 1px solid #ccc;"><strong>Customer Name:</strong></td><td style="padding: 8px; border: 1px solid #ccc;">${data.customerName}</td></tr>
+                <tr><td style="padding: 8px; border: 1px solid #ccc;"><strong>City:</strong></td><td style="padding: 8px; border: 1px solid #ccc;">${data.city}</td></tr>
+                <tr><td style="padding: 8px; border: 1px solid #ccc;"><strong>Full Address:</strong></td><td style="padding: 8px; border: 1px solid #ccc;">${data.fullAddress}</td></tr>
+                <tr><td style="padding: 8px; border: 1px solid #ccc;"><strong>East / West:</strong></td><td style="padding: 8px; border: 1px solid #ccc;">${data.east} / ${data.west}</td></tr>
+                <tr><td style="padding: 8px; border: 1px solid #ccc;"><strong>North / South:</strong></td><td style="padding: 8px; border: 1px solid #ccc;">${data.north} / ${data.south}</td></tr>
+                <tr><td style="padding: 8px; border: 1px solid #ccc;"><strong>Total Floors:</strong></td><td style="padding: 8px; border: 1px solid #ccc;">${data.totalFloors}</td></tr>
+                <tr><td style="padding: 8px; border: 1px solid #ccc;"><strong>Floor Details:</strong></td><td style="padding: 8px; border: 1px solid #ccc;">${data.floorDetails}</td></tr>
+                <tr><td style="padding: 8px; border: 1px solid #ccc;"><strong>Plot / Built-up Area:</strong></td><td style="padding: 8px; border: 1px solid #ccc;">${data.plotArea} / ${data.builtUpArea}</td></tr>
+                <tr><td style="padding: 8px; border: 1px solid #ccc;"><strong>Land Mark:</strong></td><td style="padding: 8px; border: 1px solid #ccc;">${data.landMark}</td></tr>
+                <tr><td style="padding: 8px; border: 1px solid #ccc;"><strong>Const. Stage:</strong></td><td style="padding: 8px; border: 1px solid #ccc;">${data.constStage}</td></tr>
+                <tr><td style="padding: 8px; border: 1px solid #ccc;"><strong>Occupied By:</strong></td><td style="padding: 8px; border: 1px solid #ccc;">${data.occupiedBy}</td></tr>
+                <tr><td style="padding: 8px; border: 1px solid #ccc;"><strong>Meter Number:</strong></td><td style="padding: 8px; border: 1px solid #ccc;">${data.electricMeter}</td></tr>
+                <tr><td style="padding: 8px; border: 1px solid #ccc;"><strong>Purchase Price:</strong></td><td style="padding: 8px; border: 1px solid #ccc;">${data.purchasePrice}</td></tr>
+                <tr><td style="padding: 8px; border: 1px solid #ccc;"><strong>Remarks:</strong></td><td style="padding: 8px; border: 1px solid #ccc;">${data.remarks}</td></tr>
+            </table>
+        `;
+
+        let opt = {
+            margin:       0.5,
+            filename:     `VisitSheet_${data.customerName.replace(/\s+/g, '_')}.pdf`,
+            image:        { type: 'jpeg', quality: 0.98 },
+            html2canvas:  { scale: 2 },
+            jsPDF:        { unit: 'in', format: 'a4', orientation: 'portrait' }
+        };
+
+        // PDF Create and Download
+        html2pdf().set(opt).from(element).save();
+    }
+</script>
+</body>
+</html>
